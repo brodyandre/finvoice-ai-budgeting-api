@@ -1,3 +1,142 @@
+# FinVoice AI | Budgeting API
+
+> **Seu orçamento, por voz.**
+
+API REST de orçamento pessoal que transforma comandos falados em operações de cadastro e consulta de despesas, com validação monetária, persistência e resposta em áudio.
+
+Projeto de portfólio de **Luiz André de Souza** · Desafio DIO / Itaú · Java e Spring Boot.
+
+| Stack | Qualidade | Demonstração |
+| :--- | :--- | :--- |
+| Java 25 · Spring Boot 4.0.5 · Spring AI 2.0.0-M4 | **37/37 testes aprovados** | Cadastro e consulta por voz homologados |
+
+<a name="finvoice-nav"></a>
+
+## Navegação rápida
+
+| Seção | Conteúdo |
+| :--- | :--- |
+| [Visão geral](#finvoice-visao) | Problema e proposta de solução |
+| [Funcionalidades](#finvoice-funcionalidades) | Recursos implementados |
+| [Arquitetura e stack](#finvoice-arquitetura) | Organização e tecnologias |
+| [Como executar](#finvoice-execucao) | Ambiente, instalação e execução |
+| [Resultados](#finvoice-resultados) | Testes e evidências reais |
+| [Documentação](#finvoice-docs) | Manual, código e evidências |
+| [Créditos e trilha original](#finvoice-trilha) | Referência educacional preservada |
+
+---
+
+<a name="finvoice-visao"></a>
+
+## Visão geral
+
+O registro manual de despesas exige tempo e várias interações. O FinVoice AI recebe uma gravação em português, interpreta a solicitação com **Ollama (Qwen 3.5)**, cadastra ou consulta a despesa e devolve uma resposta em MP3.
+
+**Exemplo:** “Registre uma despesa de R$ 21,45 na farmácia.”
+
+O domínio valida a operação e registra exatamente 2145 centavos no banco. Na consulta, o valor é apresentado em reais. O projeto não movimenta dinheiro, não executa PIX nem acessa contas bancárias.
+
+[↑ Voltar à navegação rápida](#finvoice-nav)
+
+<a name="finvoice-funcionalidades"></a>
+
+## Funcionalidades
+
+- Cadastro e consulta de despesas por voz, além dos endpoints REST convencionais.
+- Reconhecimento de fala em português com Faster Whisper e resposta com Piper.
+- Tool Calling com Spring AI e execução de funções reais em Java.
+- Validação centralizada no domínio e tratamento de entradas inválidas com HTTP 400.
+- Centavos inteiros na entrada e na persistência; `BigDecimal` em reais nas respostas.
+- Execução dos motores no próprio computador, sem cobrança por chamadas de API.
+- Testes automatizados e homologação ponta a ponta com verificação do banco antes e depois.
+
+[↑ Voltar à navegação rápida](#finvoice-nav)
+
+<a name="finvoice-arquitetura"></a>
+
+## Arquitetura e stack
+
+Fluxo funcional simplificado; a orquestração é responsabilidade do Spring Boot. Veja o [fluxo técnico detalhado](05-spring-ai/README.md#mod-arquitetura).
+
+```mermaid
+flowchart LR
+    A[Áudio] --> B[Spring Boot]
+    B --> C[Faster Whisper]
+    C --> D[Ollama / Qwen 3.5]
+    D --> E[Tool Calling Java]
+    E --> F[(MySQL)]
+    F --> D
+    D --> G[Piper TTS]
+    G --> H[MP3]
+```
+
+| Responsabilidade | Tecnologia |
+| :--- | :--- |
+| API e orquestração | Java 25, Spring Boot, Spring AI, Gradle |
+| Persistência | Spring Data JPA, MySQL, Docker Compose |
+| Linguagem | Ollama, Qwen 3.5 9B |
+| Áudio | Faster Whisper, Piper, FFmpeg |
+| Adaptador local | Python 3.10+ |
+| Qualidade | JUnit, Mockito, unittest |
+
+A integração de serviços não substitui as regras de negócio: a validação e a persistência continuam no domínio e nos casos de uso Java.
+
+[↑ Voltar à navegação rápida](#finvoice-nav)
+
+<a name="finvoice-execucao"></a>
+
+## Como executar
+
+O ambiente homologado utiliza Windows 11, WSL2 Ubuntu, JDK 25, Docker Desktop e Ollama no Windows. O perfil Spring `local` direciona a comunicação para o gateway de loopback.
+
+1. Abra o módulo [05-spring-ai](05-spring-ai/README.md#mod-execucao).
+2. Prepare as dependências e os modelos conforme o [guia de execução local](05-spring-ai/local-ai/README.md#local-preparo).
+3. Inicie o gateway e, em outro terminal, a aplicação Spring Boot.
+4. Consulte os [endpoints e exemplos de requisição](05-spring-ai/README.md#mod-endpoints).
+
+[↑ Voltar à navegação rápida](#finvoice-nav)
+
+<a name="finvoice-resultados"></a>
+
+## Resultados de homologação
+
+| Validação | Resultado observado |
+| :--- | :--- |
+| Testes financeiros Java | 21/21 aprovados |
+| Testes do gateway | 16/16 aprovados |
+| Cadastro por voz | HTTP 200; R$ 21,45 persistidos |
+| Consulta por voz | HTTP 200; R$ 21,45; banco inalterado |
+| Respostas em áudio | MP3 decodificados nas duas operações |
+
+Ensaios realizados em 04/12/2026. Consulte os [critérios, medições e limitações](05-spring-ai/docs/EVIDENCIAS.md). A aplicação é um protótipo educacional e não é um sistema bancário de produção.
+
+[↑ Voltar à navegação rápida](#finvoice-nav)
+
+<a name="finvoice-docs"></a>
+
+## Documentação e código
+
+| Recurso | Link |
+| :--- | :--- |
+| Manual do projeto | [05-spring-ai/README.md](05-spring-ai/README.md) |
+| Instalação e execução local | [local-ai/README.md](05-spring-ai/local-ai/README.md) |
+| Evidências verificadas | [EVIDENCIAS.md](05-spring-ai/docs/EVIDENCIAS.md) |
+| Código-fonte Java | [src/main/java](05-spring-ai/src/main/java/dio/budgeting) |
+| Testes Java | [FinVoiceTransactionTest](05-spring-ai/src/test/java/dio/budgeting/FinVoiceTransactionTest.java) |
+| Adaptador e testes Python | [local-ai](05-spring-ai/local-ai) |
+
+[↑ Voltar à navegação rápida](#finvoice-nav)
+
+---
+
+<a name="finvoice-trilha"></a>
+
+## Créditos e material original da trilha DIO
+
+Evolução do [módulo oficial Spring AI da DIO](https://github.com/digitalinnovationone/dio-spring-boot-learning-track/tree/main/05-spring-ai). O material original do repositório é preservado a seguir para referência, navegação dos demais módulos e atribuição de créditos.
+
+[↑ Voltar à navegação rápida](#finvoice-nav)
+
 # DIO Spring Boot Learning Track
 
 This repository contains a DIO Spring Boot learning track organized as incremental modules.
@@ -134,3 +273,6 @@ cd 01-spring-web
 ```
 
 For module-specific details, always check each module README from the links above.
+
+
+[↑ Voltar à navegação rápida](#finvoice-nav)

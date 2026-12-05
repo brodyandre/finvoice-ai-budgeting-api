@@ -1,9 +1,20 @@
 package dio.budgeting.application.input;
 
 import dio.budgeting.domain.Category;
-import org.springframework.ai.tool.annotation.ToolParam;
+import dio.budgeting.domain.InvalidTransactionException;
 
-public record PersistTransactionInput(@ToolParam(description = "Descrição do gasto") String description,
-                                      @ToolParam(description = "Valor do gasto (em centavos)") long amount,
-                                      @ToolParam(description = "Categoria de uma transação") Category category) {
+import java.math.BigDecimal;
+
+public record PersistTransactionInput(String description, long amount, Category category) {
+    // Validate the external number before converting it to the internal integer-cent contract.
+    public static PersistTransactionInput fromCents(String description, BigDecimal amount, Category category) {
+        if (amount == null) {
+            throw new InvalidTransactionException("O valor em centavos é obrigatório.");
+        }
+        try {
+            return new PersistTransactionInput(description, amount.longValueExact(), category);
+        } catch (ArithmeticException exception) {
+            throw new InvalidTransactionException("Informe centavos inteiros dentro do intervalo suportado.");
+        }
+    }
 }
